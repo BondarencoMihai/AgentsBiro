@@ -1,5 +1,3 @@
-// packages/renderer/src/OfficeScene.ts
-
 import { Application, Container } from "pixi.js";
 import { IsoGrid } from "./IsoGrid.js";
 import { Floor } from "./tiles/Floor.js";
@@ -25,14 +23,12 @@ export class OfficeScene {
   public grid: IsoGrid;
   public world: Container;
 
-  private floor!: Floor;
-  private walls!: Walls;
-  private zones!: Zones;
   private furnitureLayer!: Container;
   private agentLayer!: Container;
   private effectLayer!: Container;
   private agentSprites = new Map<string, AgentSprite>();
   private pathfinder!: Pathfinder;
+  private needsSort = false;
 
   constructor() {
     this.app = new Application();
@@ -40,29 +36,23 @@ export class OfficeScene {
     this.world = new Container();
   }
 
-  async init(canvas: HTMLCanvasElement): Promise<void> {
-    await this.app.init({
-      canvas,
-      resizeTo: canvas.parentElement ?? undefined,
-      background: 0x0a0a14,
-      antialias: true,
-    });
-
+  /** Call after app.init() has completed */
+  buildScene(): void {
     this.app.stage.addChild(this.world);
 
     // Center the world
     this.world.x = this.app.screen.width / 2;
-    this.world.y = 80;
+    this.world.y = this.app.screen.height / 3;
 
     // Build layers back-to-front
-    this.floor = new Floor(this.grid);
-    this.world.addChild(this.floor.container);
+    const floor = new Floor(this.grid);
+    this.world.addChild(floor.container);
 
-    this.zones = new Zones(this.grid);
-    this.world.addChild(this.zones.container);
+    const zones = new Zones(this.grid);
+    this.world.addChild(zones.container);
 
-    this.walls = new Walls(this.grid);
-    this.world.addChild(this.walls.container);
+    const walls = new Walls(this.grid);
+    this.world.addChild(walls.container);
 
     this.furnitureLayer = new Container();
     this.world.addChild(this.furnitureLayer);
@@ -79,13 +69,14 @@ export class OfficeScene {
     this.pathfinder = new Pathfinder(this.grid);
 
     // Mouse wheel zoom
+    const canvas = this.app.canvas;
     canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
       const scale = this.world.scale.x + (e.deltaY > 0 ? -0.05 : 0.05);
       this.world.scale.set(Math.max(0.3, Math.min(2.0, scale)));
     });
 
-    // Middle-click drag pan
+    // Middle-click or right-click drag pan
     let dragging = false;
     let lastX = 0, lastY = 0;
     canvas.addEventListener("pointerdown", (e) => {
@@ -104,7 +95,9 @@ export class OfficeScene {
       }
     });
     canvas.addEventListener("pointerup", () => { dragging = false; });
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
+    // Start update loop
     this.app.ticker.add(() => this.update());
   }
 
@@ -116,52 +109,47 @@ export class OfficeScene {
   }
 
   private placeFurniture(): void {
-    // Work Area (zone center ~col 3, row 3)
+    // Work Area
     this.place(new Desk(), 3, 3);
     this.place(new Desk(), 4, 4);
     this.place(new Plant(), 2, 2);
 
-    // Library (zone center ~col 1, row 2)
+    // Library
     this.place(new Bookshelf(), 1, 2);
     this.place(new Bookshelf(), 1, 3);
     this.place(new Plant(), 0, 4);
 
-    // Whiteboard (zone ~col 5, row 1)
+    // Whiteboard
     this.place(new Whiteboard(), 5, 1);
     this.place(new Whiteboard(), 6, 1);
 
-    // Break Area (zone ~col 2, row 7)
+    // Break Area
     this.place(new CoffeeMachine(), 1, 7);
     this.place(new VendingMachine(), 2, 8);
     this.place(new Plant(), 0, 7);
 
-    // Conference Room (zone ~col 7, row 3)
+    // Conference Room
     this.place(new ConferenceTable(), 8, 3);
     this.place(new Plant(), 7, 2);
 
-    // Browser Station (zone ~col 8, row 6)
+    // Browser Station
     this.place(new BrowserStation(), 8, 6);
     this.place(new BrowserStation(), 9, 6);
 
-    // Filing Cabinet (zone ~col 10, row 4)
+    // Filing Cabinet
     this.place(new FilingCabinet(), 10, 4);
     this.place(new FilingCabinet(), 11, 4);
 
-    // Entrance (zone ~col 5, row 9)
+    // Entrance
     this.place(new Door(), 5, 9);
     this.place(new Plant(), 4, 9);
     this.place(new Plant(), 6, 9);
   }
 
-  getFurnitureLayer(): Container { return this.furnitureLayer; }
-  getAgentLayer(): Container { return this.agentLayer; }
-  getEffectLayer(): Container { return this.effectLayer; }
-
   addAgent(id: string, name: string, color: string): void {
     if (this.agentSprites.has(id)) return;
     const sprite = new AgentSprite(name, color);
-    // Place at entrance
-    const entrancePos = ZONE_POSITIONS[Zone.Entrance as Zone];
+    const entrancePos = ZONE_POSITIONS[Zone.Entrance];
     const screenPos = this.grid.gridToScreen(entrancePos.col, entrancePos.row);
     sprite.position.set(screenPos.x, screenPos.y);
     this.agentLayer.addChild(sprite);
@@ -184,24 +172,26 @@ export class OfficeScene {
     const animName = AgentAnimator.getAnimationName(state as AgentState);
     sprite.playAnimation(animName);
 
-    // Move agent to zone position
     const zonePos = ZONE_POSITIONS[zone as Zone];
     if (zonePos) {
       const screenPos = this.grid.gridToScreen(zonePos.col, zonePos.row);
-      // Simple lerp to target (no pathfinding for now — just animate position)
       sprite.position.set(screenPos.x, screenPos.y);
+      this.needsSort = true;
     }
   }
 
   private update(): void {
     const dt = this.app.ticker.deltaMS / 1000;
-    this.agentLayer.children.sort((a, b) => a.y - b.y);
+    if (this.needsSort) {
+      this.agentLayer.children.sort((a, b) => a.y - b.y);
+      this.needsSort = false;
+    }
     for (const sprite of this.agentSprites.values()) {
       sprite.update(dt);
     }
   }
 
   destroy(): void {
-    this.app.destroy(true);
+    this.app.destroy(true, { children: true });
   }
 }

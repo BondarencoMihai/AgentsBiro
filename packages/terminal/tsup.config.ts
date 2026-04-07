@@ -5,7 +5,7 @@ export default defineConfig({
   format: ["esm"],
   dts: true,
   clean: true,
-  external: ["react", "react-dom"],
+  external: ["react", "react-dom", "@xterm/xterm", "@xterm/addon-fit"],
   esbuildOptions(options) {
     options.jsx = "automatic";
   },

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AgentsBiro - PixiJS Direct Test</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0a0a14; color: #cdd6f4; font-family: sans-serif; }
+    #status { padding: 10px; font-size: 14px; }
+    #container { width: 100vw; height: calc(100vh - 40px); }
+  </style>
+</head>
+<body>
+  <div id="status">Loading PixiJS...</div>
+  <div id="container"></div>
+  <script type="module">
+    const status = document.getElementById('status');
+    try {
+      // Import PixiJS directly (same version as our app)
+      const { Application, Graphics, Container } = await import('https://cdn.jsdelivr.net/npm/pixi.js@8.9.2/dist/pixi.min.mjs');
+
+      status.textContent = 'PixiJS loaded, initializing...';
+
+      const container = document.getElementById('container');
+      const app = new Application();
+
+      await app.init({
+        resizeTo: container,
+        background: 0x0a0a14,
+        antialias: true,
+      });
+
+      container.appendChild(app.canvas);
+      status.textContent = `PixiJS OK (${app.renderer.name}). Building office...`;
+
+      // Create world container (same as OfficeScene)
+      const world = new Container();
+      world.x = app.screen.width / 2;
+      world.y = app.screen.height / 3;
+      app.stage.addChild(world);
+
+      // Draw isometric floor grid (12x10)
+      const TILE_W = 64, TILE_H = 32;
+      const COLS = 12, ROWS = 10;
+
+      function gridToScreen(col, row) {
+        return {
+          x: (col - row) * (TILE_W / 2),
+          y: (col + row) * (TILE_H / 2),
+        };
+      }
+
+      // Floor tiles
+      for (let col = 0; col < COLS; col++) {
+        for (let row = 0; row < ROWS; row++) {
+          const pos = gridToScreen(col, row);
+          const hw = TILE_W / 2;
+          const hh = TILE_H / 2;
+          const color = (col + row) % 2 === 0 ? 0x1e1e30 : 0x222238;
+
+          const tile = new Graphics();
+          tile.poly([
+            { x: 0, y: -hh },
+            { x: hw, y: 0 },
+            { x: 0, y: hh },
+            { x: -hw, y: 0 },
+          ]);
+          tile.fill(color);
+          tile.stroke({ color: 0x2a2a42, width: 0.5 });
+          tile.x = pos.x;
+          tile.y = pos.y;
+          world.addChild(tile);
+        }
+      }
+
+      // Back walls
+      const WALL_H = 60;
+      const s0 = gridToScreen(0, 0);
+      const sL = gridToScreen(0, ROWS);
+      const sR = gridToScreen(COLS, 0);
+
+      const leftWall = new Graphics();
+      leftWall.poly([
+        { x: s0.x, y: s0.y - WALL_H },
+        { x: sL.x, y: sL.y - WALL_H },
+        { x: sL.x, y: sL.y },
+        { x: s0.x, y: s0.y },
+      ]);
+      leftWall.fill(0x2a2a48);
+      leftWall.stroke({ color: 0x3a3a58, width: 1 });
+      world.addChild(leftWall);
+
+      const rightWall = new Graphics();
+      rightWall.poly([
+        { x: s0.x, y: s0.y - WALL_H },
+        { x: sR.x, y: sR.y - WALL_H },
+        { x: sR.x, y: sR.y },
+        { x: s0.x, y: s0.y },
+      ]);
+      rightWall.fill(0x222240);
+      rightWall.stroke({ color: 0x3a3a58, width: 1 });
+      world.addChild(rightWall);
+
+      // A desk at grid position (3,3)
+      const deskPos = gridToScreen(3, 3);
+      const desk = new Graphics();
+      desk.poly([
+        { x: 0, y: -18 },
+        { x: 40, y: 2 },
+        { x: 0, y: 22 },
+        { x: -40, y: 2 },
+      ]);
+      desk.fill(0xc49a4a);
+      desk.stroke({ color: 0xa07828, width: 1 });
+      desk.x = deskPos.x;
+      desk.y = deskPos.y;
+      world.addChild(desk);
+
+      // A robot agent at entrance (5, 9)
+      const agentPos = gridToScreen(5, 8);
+      const agentContainer = new Container();
+      agentContainer.x = agentPos.x;
+      agentContainer.y = agentPos.y;
+
+      // Shadow
+      const shadow = new Graphics();
+      shadow.ellipse(0, 28, 12, 5);
+      shadow.fill({ color: 0x000000, alpha: 0.25 });
+      agentContainer.addChild(shadow);
+
+      // Body
+      const body = new Graphics();
+      body.roundRect(-8, 2, 16, 20, 5);
+      body.fill(0xe94560);
+      agentContainer.addChild(body);
+
+      // Head
+      const head = new Graphics();
+      head.circle(0, -4, 9);
+      head.fill(0xe94560);
+      agentContainer.addChild(head);
+
+      // Eyes
+      const leftEye = new Graphics();
+      leftEye.circle(-4, -5, 3);
+      leftEye.fill(0xffffff);
+      agentContainer.addChild(leftEye);
+
+      const rightEye = new Graphics();
+      rightEye.circle(4, -5, 3);
+      rightEye.fill(0xffffff);
+      agentContainer.addChild(rightEye);
+
+      // Pupils
+      const lp = new Graphics();
+      lp.circle(-3.5, -5.5, 1.5);
+      lp.fill(0x1a1a2e);
+      agentContainer.addChild(lp);
+
+      const rp = new Graphics();
+      rp.circle(4.5, -5.5, 1.5);
+      rp.fill(0x1a1a2e);
+      agentContainer.addChild(rp);
+
+      // Antenna
+      const antenna = new Graphics();
+      antenna.moveTo(0, -13);
+      antenna.lineTo(0, -20);
+      antenna.stroke({ color: 0xcdd6f4, width: 1.5 });
+      agentContainer.addChild(antenna);
+
+      const light = new Graphics();
+      light.circle(0, -21, 2.5);
+      light.fill(0xe94560);
+      agentContainer.addChild(light);
+
+      // Name
+      // (skip text for this test)
+
+      world.addChild(agentContainer);
+
+      // Mouse wheel zoom
+      app.canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const s = world.scale.x + (e.deltaY > 0 ? -0.05 : 0.05);
+        world.scale.set(Math.max(0.3, Math.min(2.0, s)));
+      });
+
+      status.textContent = `Office rendered! ${COLS}x${ROWS} tiles, walls, desk, agent. Scroll to zoom.`;
+
+    } catch (err) {
+      status.textContent = 'ERROR: ' + err.message;
+      console.error(err);
+    }
+  </script>
+</body>
+</html>

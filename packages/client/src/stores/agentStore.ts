@@ -79,12 +79,17 @@ export const useAgentStore = create<AgentStoreState>((set) => ({
     }),
 
   terminalOutput: (agentId, data) =>
-    set((s) => ({
-      terminalBuffers: {
-        ...s.terminalBuffers,
-        [agentId]: (s.terminalBuffers[agentId] ?? "") + data,
-      },
-    })),
+    set((s) => {
+      const MAX_BUFFER = 100_000;
+      const existing = s.terminalBuffers[agentId] ?? "";
+      const combined = existing + data;
+      return {
+        terminalBuffers: {
+          ...s.terminalBuffers,
+          [agentId]: combined.length > MAX_BUFFER ? combined.slice(-MAX_BUFFER) : combined,
+        },
+      };
+    }),
 
   setActiveProject: (path) => set({ activeProject: path }),
 

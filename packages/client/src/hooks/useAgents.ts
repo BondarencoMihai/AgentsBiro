@@ -1,8 +1,10 @@
+import { useMemo } from "react";
 import { useAgentStore } from "../stores/agentStore.js";
 
 export function useAgents() {
-  const agents = useAgentStore((s) => Object.values(s.agents));
-  const totalTokens = agents.reduce((sum, a) => sum + a.tokens, 0);
+  const agentsMap = useAgentStore((s) => s.agents);
+  const agents = useMemo(() => Object.values(agentsMap), [agentsMap]);
+  const totalTokens = useMemo(() => agents.reduce((sum, a) => sum + a.tokens, 0), [agents]);
   const activeCount = agents.length;
   return { agents, totalTokens, activeCount };
 }

@@ -113,7 +113,7 @@ export class Desk extends Container {
     const chairSeat = new Graphics()
       .circle(0, 40, 14)
       .fill(0x2255aa)
-      .stroke({ color: 0x1133880, width: 0.5 });
+      .stroke({ color: 0x113388, width: 0.5 });
     this.addChild(chairSeat);
 
     // Chair back
@@ -124,7 +124,7 @@ export class Desk extends Container {
         { x: 8, y: 18 },
         { x: -8, y: 18 },
       ])
-      .fill(0x1a44880)
+      .fill(0x1a4488)
       .stroke({ color: 0x113366, width: 0.5 });
     this.addChild(chairBack);
   }

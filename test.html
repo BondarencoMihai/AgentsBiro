@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>PixiJS Test</title>
+  <style>body { margin: 0; background: #111; }</style>
+</head>
+<body>
+  <div id="app" style="width: 100vw; height: 100vh;"></div>
+  <script type="module">
+    import { Application, Graphics } from 'https://cdn.jsdelivr.net/npm/pixi.js@8.9.2/dist/pixi.min.mjs';
+
+    const app = new Application();
+    await app.init({
+      resizeTo: document.getElementById('app'),
+      background: 0x0a0a14,
+      antialias: true,
+    });
+    document.getElementById('app').appendChild(app.canvas);
+
+    // Test 1: red rectangle
+    const rect = new Graphics();
+    rect.rect(100, 100, 200, 150);
+    rect.fill(0xff0000);
+    app.stage.addChild(rect);
+
+    // Test 2: isometric diamond (green)
+    const diamond = new Graphics();
+    diamond.poly([
+      { x: 400, y: 100 },
+      { x: 432, y: 116 },
+      { x: 400, y: 132 },
+      { x: 368, y: 116 },
+    ]);
+    diamond.fill(0x00ff00);
+    app.stage.addChild(diamond);
+
+    // Test 3: grid of isometric tiles
+    const tileW = 64, tileH = 32;
+    for (let col = 0; col < 5; col++) {
+      for (let row = 0; row < 5; row++) {
+        const x = 400 + (col - row) * (tileW / 2);
+        const y = 250 + (col + row) * (tileH / 2);
+        const color = (col + row) % 2 === 0 ? 0x1e1e30 : 0x222238;
+        const tile = new Graphics();
+        tile.poly([
+          { x: x, y: y - tileH / 2 },
+          { x: x + tileW / 2, y: y },
+          { x: x, y: y + tileH / 2 },
+          { x: x - tileW / 2, y: y },
+        ]);
+        tile.fill(color);
+        tile.stroke({ color: 0x4a4a6a, width: 0.5 });
+        app.stage.addChild(tile);
+      }
+    }
+
+    console.log('PixiJS test loaded OK, renderer:', app.renderer.name);
+  </script>
+</body>
+</html>

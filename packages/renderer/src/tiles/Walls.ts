@@ -1,5 +1,3 @@
-// packages/renderer/src/tiles/Walls.ts
-
 import { Container, Graphics } from "pixi.js";
 import { IsoGrid } from "../IsoGrid.js";
 
@@ -14,7 +12,6 @@ export class Walls {
   }
 
   private draw(): void {
-    // Back-left wall (along col=0 edge)
     const startL = this.grid.gridToScreen(0, 0);
     const endL = this.grid.gridToScreen(0, this.grid.rows);
 
@@ -29,7 +26,6 @@ export class Walls {
       .stroke({ color: 0x3a3a58, width: 1 });
     this.container.addChild(leftWall);
 
-    // Back-right wall (along row=0 edge)
     const startR = this.grid.gridToScreen(0, 0);
     const endR = this.grid.gridToScreen(this.grid.cols, 0);
 
@@ -44,7 +40,6 @@ export class Walls {
       .stroke({ color: 0x3a3a58, width: 1 });
     this.container.addChild(rightWall);
 
-    // Wall top cap
     const topCap = new Graphics()
       .poly([
         { x: startL.x, y: startL.y - WALL_HEIGHT },
@@ -55,15 +50,14 @@ export class Walls {
       .fill(0x35355a);
     this.container.addChild(topCap);
 
-    // Add windows
     this.addWindows();
   }
 
   private addWindows(): void {
-    // Windows on left wall
     for (const row of [2, 5, 8]) {
       const p1 = this.grid.gridToScreen(0, row);
       const p2 = this.grid.gridToScreen(0, row + 1);
+
       const win = new Graphics()
         .poly([
           { x: p1.x, y: p1.y - WALL_HEIGHT + 15 },
@@ -73,22 +67,24 @@ export class Walls {
         ])
         .fill(0x0d1520)
         .stroke({ color: 0x4a4a6a, width: 1.5 });
-
-      // Glass reflection
-      win.poly([
-        { x: p1.x + 2, y: p1.y - WALL_HEIGHT + 20 },
-        { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 - WALL_HEIGHT + 20 },
-        { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 - 20 },
-        { x: p1.x + 2, y: p1.y - 20 },
-      ]).fill({ color: 0x1a2a40, alpha: 0.3 });
-
       this.container.addChild(win);
+
+      // Glass reflection as separate Graphics
+      const reflection = new Graphics()
+        .poly([
+          { x: p1.x + 2, y: p1.y - WALL_HEIGHT + 20 },
+          { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 - WALL_HEIGHT + 20 },
+          { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 - 20 },
+          { x: p1.x + 2, y: p1.y - 20 },
+        ])
+        .fill({ color: 0x1a2a40, alpha: 0.3 });
+      this.container.addChild(reflection);
     }
 
-    // Windows on right wall
     for (const col of [3, 6, 9]) {
       const p1 = this.grid.gridToScreen(col, 0);
       const p2 = this.grid.gridToScreen(col + 1, 0);
+
       const win = new Graphics()
         .poly([
           { x: p1.x, y: p1.y - WALL_HEIGHT + 15 },
@@ -98,15 +94,17 @@ export class Walls {
         ])
         .fill(0x0d1520)
         .stroke({ color: 0x4a4a6a, width: 1.5 });
-
-      win.poly([
-        { x: p1.x + 2, y: p1.y - WALL_HEIGHT + 20 },
-        { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 - WALL_HEIGHT + 20 },
-        { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 - 20 },
-        { x: p1.x + 2, y: p1.y - 20 },
-      ]).fill({ color: 0x1a2a40, alpha: 0.3 });
-
       this.container.addChild(win);
+
+      const reflection = new Graphics()
+        .poly([
+          { x: p1.x + 2, y: p1.y - WALL_HEIGHT + 20 },
+          { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 - WALL_HEIGHT + 20 },
+          { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 - 20 },
+          { x: p1.x + 2, y: p1.y - 20 },
+        ])
+        .fill({ color: 0x1a2a40, alpha: 0.3 });
+      this.container.addChild(reflection);
     }
   }
 }
