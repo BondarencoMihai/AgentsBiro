@@ -3,7 +3,9 @@
   "version": "0.0.1",
   "type": "module",
   "main": "./dist/index.js",
-  "bin": { "agentsbiro": "./dist/index.js" },
+  "bin": {
+    "agentsbiro": "./dist/index.js"
+  },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch --onSuccess 'node dist/index.js'",
@@ -13,11 +15,11 @@
   "dependencies": {
     "@agentsbiro/shared": "*",
     "express": "^5.1.0",
-    "ws": "^8.18.0",
-    "open": "^10.1.0"
+    "open": "^10.1.0",
+    "ws": "^8.18.0"
   },
   "optionalDependencies": {
-    "node-pty": "^1.0.0"
+    "node-pty": "^1.1.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
