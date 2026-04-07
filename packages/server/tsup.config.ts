@@ -5,5 +5,5 @@ export default defineConfig({
   format: ["esm"],
   dts: true,
   clean: true,
-  external: ["node-pty"],
+  external: ["node-pty", "@homebridge/node-pty-prebuilt-multiarch"],
 });
