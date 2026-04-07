@@ -5,7 +5,7 @@ import { IsoGrid } from "./IsoGrid.js";
 import { Floor } from "./tiles/Floor.js";
 import { Walls } from "./tiles/Walls.js";
 import { Zones } from "./tiles/Zones.js";
-import { TILE_WIDTH, TILE_HEIGHT, GRID_COLS, GRID_ROWS } from "@agentsbiro/shared";
+import { TILE_WIDTH, TILE_HEIGHT, GRID_COLS, GRID_ROWS, ZONE_POSITIONS, type AgentState, Zone } from "@agentsbiro/shared";
 import { Desk } from "./furniture/Desk.js";
 import { Bookshelf } from "./furniture/Bookshelf.js";
 import { ConferenceTable } from "./furniture/ConferenceTable.js";
@@ -16,6 +16,9 @@ import { Whiteboard } from "./furniture/Whiteboard.js";
 import { Door } from "./furniture/Door.js";
 import { Plant } from "./furniture/Plant.js";
 import { VendingMachine } from "./furniture/VendingMachine.js";
+import { AgentSprite } from "./agents/AgentSprite.js";
+import { AgentAnimator } from "./agents/AgentAnimator.js";
+import { Pathfinder } from "./agents/Pathfinder.js";
 
 export class OfficeScene {
   public app: Application;
@@ -28,6 +31,8 @@ export class OfficeScene {
   private furnitureLayer!: Container;
   private agentLayer!: Container;
   private effectLayer!: Container;
+  private agentSprites = new Map<string, AgentSprite>();
+  private pathfinder!: Pathfinder;
 
   constructor() {
     this.app = new Application();
@@ -70,6 +75,8 @@ export class OfficeScene {
 
     this.effectLayer = new Container();
     this.world.addChild(this.effectLayer);
+
+    this.pathfinder = new Pathfinder(this.grid);
 
     // Mouse wheel zoom
     canvas.addEventListener("wheel", (e) => {
@@ -150,8 +157,48 @@ export class OfficeScene {
   getAgentLayer(): Container { return this.agentLayer; }
   getEffectLayer(): Container { return this.effectLayer; }
 
+  addAgent(id: string, name: string, color: string): void {
+    if (this.agentSprites.has(id)) return;
+    const sprite = new AgentSprite(name, color);
+    // Place at entrance
+    const entrancePos = ZONE_POSITIONS[Zone.Entrance as Zone];
+    const screenPos = this.grid.gridToScreen(entrancePos.col, entrancePos.row);
+    sprite.position.set(screenPos.x, screenPos.y);
+    this.agentLayer.addChild(sprite);
+    this.agentSprites.set(id, sprite);
+  }
+
+  removeAgent(id: string): void {
+    const sprite = this.agentSprites.get(id);
+    if (sprite) {
+      this.agentLayer.removeChild(sprite);
+      sprite.destroy();
+      this.agentSprites.delete(id);
+    }
+  }
+
+  updateAgentState(id: string, state: string, zone: string): void {
+    const sprite = this.agentSprites.get(id);
+    if (!sprite) return;
+
+    const animName = AgentAnimator.getAnimationName(state as AgentState);
+    sprite.playAnimation(animName);
+
+    // Move agent to zone position
+    const zonePos = ZONE_POSITIONS[zone as Zone];
+    if (zonePos) {
+      const screenPos = this.grid.gridToScreen(zonePos.col, zonePos.row);
+      // Simple lerp to target (no pathfinding for now — just animate position)
+      sprite.position.set(screenPos.x, screenPos.y);
+    }
+  }
+
   private update(): void {
+    const dt = this.app.ticker.deltaMS / 1000;
     this.agentLayer.children.sort((a, b) => a.y - b.y);
+    for (const sprite of this.agentSprites.values()) {
+      sprite.update(dt);
+    }
   }
 
   destroy(): void {
