@@ -6,6 +6,16 @@ import { Floor } from "./tiles/Floor.js";
 import { Walls } from "./tiles/Walls.js";
 import { Zones } from "./tiles/Zones.js";
 import { TILE_WIDTH, TILE_HEIGHT, GRID_COLS, GRID_ROWS } from "@agentsbiro/shared";
+import { Desk } from "./furniture/Desk.js";
+import { Bookshelf } from "./furniture/Bookshelf.js";
+import { ConferenceTable } from "./furniture/ConferenceTable.js";
+import { CoffeeMachine } from "./furniture/CoffeeMachine.js";
+import { BrowserStation } from "./furniture/BrowserStation.js";
+import { FilingCabinet } from "./furniture/FilingCabinet.js";
+import { Whiteboard } from "./furniture/Whiteboard.js";
+import { Door } from "./furniture/Door.js";
+import { Plant } from "./furniture/Plant.js";
+import { VendingMachine } from "./furniture/VendingMachine.js";
 
 export class OfficeScene {
   public app: Application;
@@ -52,6 +62,8 @@ export class OfficeScene {
     this.furnitureLayer = new Container();
     this.world.addChild(this.furnitureLayer);
 
+    this.placeFurniture();
+
     this.agentLayer = new Container();
     this.agentLayer.sortableChildren = true;
     this.world.addChild(this.agentLayer);
@@ -87,6 +99,51 @@ export class OfficeScene {
     canvas.addEventListener("pointerup", () => { dragging = false; });
 
     this.app.ticker.add(() => this.update());
+  }
+
+  private place<T extends Container>(item: T, col: number, row: number): T {
+    const pos = this.grid.gridToScreen(col, row);
+    item.position.set(pos.x, pos.y);
+    this.furnitureLayer.addChild(item);
+    return item;
+  }
+
+  private placeFurniture(): void {
+    // Work Area (zone center ~col 3, row 3)
+    this.place(new Desk(), 3, 3);
+    this.place(new Desk(), 4, 4);
+    this.place(new Plant(), 2, 2);
+
+    // Library (zone center ~col 1, row 2)
+    this.place(new Bookshelf(), 1, 2);
+    this.place(new Bookshelf(), 1, 3);
+    this.place(new Plant(), 0, 4);
+
+    // Whiteboard (zone ~col 5, row 1)
+    this.place(new Whiteboard(), 5, 1);
+    this.place(new Whiteboard(), 6, 1);
+
+    // Break Area (zone ~col 2, row 7)
+    this.place(new CoffeeMachine(), 1, 7);
+    this.place(new VendingMachine(), 2, 8);
+    this.place(new Plant(), 0, 7);
+
+    // Conference Room (zone ~col 7, row 3)
+    this.place(new ConferenceTable(), 8, 3);
+    this.place(new Plant(), 7, 2);
+
+    // Browser Station (zone ~col 8, row 6)
+    this.place(new BrowserStation(), 8, 6);
+    this.place(new BrowserStation(), 9, 6);
+
+    // Filing Cabinet (zone ~col 10, row 4)
+    this.place(new FilingCabinet(), 10, 4);
+    this.place(new FilingCabinet(), 11, 4);
+
+    // Entrance (zone ~col 5, row 9)
+    this.place(new Door(), 5, 9);
+    this.place(new Plant(), 4, 9);
+    this.place(new Plant(), 6, 9);
   }
 
   getFurnitureLayer(): Container { return this.furnitureLayer; }
